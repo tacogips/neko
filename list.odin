@@ -14,7 +14,8 @@ visible :: proc(state: ^List, count, rows: int) -> (first, end: int) {
 	i := clamp(state.selected, 0, count-1)
 	state.selected = i
 	if rows <= 0 {return 0, 0}
-	state.first = min(i, max(0,count-rows), max(state.first,i+1-rows))
+	length := min(count, rows)
+	state.first = clamp(state.first, max(0, i+1-length), min(i, count-length))
 	return state.first, state.first + min(rows,count)
 }
 

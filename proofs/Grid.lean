@@ -30,9 +30,35 @@ theorem repair {α : Type} [DecidableEq α] (old next actual : α) :
 
 end Neko
 
--- Keeping a selected row visible after a resize or a shorter data set.
-theorem Neko.visible (i n h old : Nat) (valid : i < n) (rows : 0 < h) :
-    let top := min (min i (n - h)) (max old (i + 1 - h))
-    top ≤ i ∧ i < top + h ∧ top + min n h ≤ n := by
-  dsimp
-  omega
+-- The stored selection, stored origin, and returned half-open interval.
+def Neko.visible_signed_state (selected count rows first : Int) : Int × Int × Int × Int :=
+  if count ≤ 0 then (0, 0, 0, 0)
+  else
+    let i := min (max selected 0) (count - 1)
+    if rows ≤ 0 then (i, first, 0, 0)
+    else
+      let length := min count rows
+      let top := min (max first (max 0 (i + 1 - length))) (min i (count - length))
+      (i, top, top, top + length)
+
+theorem Neko.visible_signed_transition (selected count rows first : Int) :
+    let (selection, origin, lo, hi) := Neko.visible_signed_state selected count rows first
+    (count ≤ 0 → selection = 0 ∧ origin = 0 ∧ lo = 0 ∧ hi = 0) ∧
+    (0 < count → rows ≤ 0 →
+      selection = min (max selected 0) (count - 1) ∧
+      0 ≤ selection ∧ selection < count ∧ origin = first ∧ lo = 0 ∧ hi = 0) ∧
+    (0 < count → 0 < rows →
+      selection = min (max selected 0) (count - 1) ∧
+      0 ≤ selection ∧ selection < count ∧ origin = lo ∧
+      0 ≤ lo ∧ lo ≤ selection ∧ selection < hi ∧ hi ≤ count ∧
+      hi - lo = min count rows ∧ 0 < hi - lo ∧
+      (max 0 (selection + 1 - min count rows) ≤ first →
+       first ≤ min selection (count - min count rows) → origin = first)) := by
+  by_cases hc : count ≤ 0
+  · simp [Neko.visible_signed_state, hc]
+    omega
+  · by_cases hr : rows ≤ 0
+    · simp [Neko.visible_signed_state, hc, hr]
+      omega
+    · simp [Neko.visible_signed_state, hc, hr]
+      omega
