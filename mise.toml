@@ -1,0 +1,54 @@
+[tools]
+python = "3.13.18"
+odin = "dev-2026-12"
+java = "temurin-21.0.13.1+2.0.LTS"
+
+[tools."github:quint-co/quint"]
+version = "0.35.0"
+format = "raw"
+bin = "quint"
+
+[tools."github:quint-co/quint".platforms]
+macos-x64 = { asset_pattern = "quint-macos-amd64" }
+macos-arm64 = { asset_pattern = "quint-macos-arm64" }
+linux-x64 = { asset_pattern = "quint-linux-amd64" }
+linux-arm64 = { asset_pattern = "quint-linux-arm64" }
+windows-x64 = { asset_pattern = "quint-pc-amd64.exe", bin = "quint.exe" }
+[tools."github:leanprover/lean4"]
+version = "4.36.0"
+strip_components = 1
+bin_path = "bin"
+filter_bins = ["lean", "lake"]
+
+[tools."github:leanprover/lean4".platforms]
+macos-x64 = { asset_pattern = "lean-*-darwin.tar.zst" }
+macos-arm64 = { asset_pattern = "lean-*-darwin_aarch64.tar.zst" }
+linux-x64 = { asset_pattern = "lean-*-linux.tar.zst" }
+linux-arm64 = { asset_pattern = "lean-*-linux_aarch64.tar.zst" }
+windows-x64 = { asset_pattern = "lean-*-windows.tar.zst" }
+
+[tasks."build:raven"]
+run = """
+set -eu
+python -B vendor/raven/cli/build_paths.py --project .
+odin build vendor/raven/cli -out:.raven/raven
+.raven/raven self-link .raven
+"""
+
+[tasks.test]
+depends = ["build:raven"]
+run = [
+  "odin test . -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-debug",
+  "odin test . -vet -o:speed -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-speed",
+  ".raven/raven lean prove proofs/Grid.lean",
+  ".raven/raven quint check proofs/frame.qnt",
+  "odin check tty -vet -no-entry-point",
+  """
+set -eu
+d=$(mktemp -d "$(.raven/raven home)/frame.XXXXXXXX")
+quint test proofs/frame.qnt --backend rust --seed=12345 --out-itf "$d/{test}.itf.json"
+odin build tests/replay -vet -out:"$d/replay"
+"$d/replay" "$d/retryTest.itf.json"
+""",
+  "RAVEN_RUNNER=tests/replay .raven/raven quint test proofs/frame.qnt safe 100 60 12345",
+]

@@ -1,0 +1,6 @@
+.raven
+_apalache-out
+*.dSYM/
+.DS_Store
+.riela/
+HANDOFF*.md
