@@ -33,7 +33,8 @@ send :: proc(data: []byte) -> bool {
 close :: proc(t: ^Session) -> bool {
 	if !t.active {return true}
 	output := send(transmute([]byte)string("\x1b[0m\x1b[?25h\x1b[?1049l"))
-	if posix.tcsetattr(posix.STDIN_FILENO,.TCSANOW,&t.saved) != .OK {return false}
+	// Drop queued UI input before re-enabling canonical processing on Darwin.
+	if posix.tcsetattr(posix.STDIN_FILENO,.TCSAFLUSH,&t.saved) != .OK {return false}
 	t.active = false
 	return output
 }

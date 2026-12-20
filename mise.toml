@@ -45,7 +45,8 @@ run = [
   "odin check tty -vet -no-entry-point",
   """
 set -eu
-d=$(mktemp -d "$(.raven/raven home)/frame.XXXXXXXX")
+home=$(.raven/raven home)
+d=$(mktemp -d "${home:?}/frame.XXXXXXXX")
 quint test proofs/frame.qnt --backend rust --seed=12345 --out-itf "$d/{test}.itf.json"
 odin build tests/replay -vet -out:"$d/replay"
 "$d/replay" "$d/retryTest.itf.json"
