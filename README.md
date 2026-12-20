@@ -42,6 +42,8 @@ iterator and can differ across terminals. Maximum 4096 per dimension and
 
 ## Development
 
+[Implementation status and handover](docs/handover.md)
+
 On macOS run `git submodule update --init --recursive`, then `mise run test`.
 The suite checks debug and optimized builds, Lean properties for grid and
 patch operations, and Quint traces replayed against the Odin renderer. It also
