@@ -35,8 +35,20 @@ odin build vendor/raven/cli -out:.raven/raven
 .raven/raven self-link .raven
 """
 
-[tasks.test]
+[tasks."verify:packages"]
 depends = ["build:raven"]
+run = """
+set -eu
+python -B .agents/skills/odin-package-design/scripts/deps.py . --forbid vendor/raven --forbid tests --forbid-tests-under . --forbid tty
+status=0
+report=$(python -B .agents/skills/odin-package-design/scripts/deps.py tty --forbid vendor/raven --forbid tests --forbid-tests-under .) || status=$?
+printf '%s\n' "$report"
+[ "$status" -eq 0 ] || exit "$status"
+printf '%s\n' "$report" | grep -Fx . >/dev/null
+"""
+
+[tasks.test]
+depends = ["verify:packages"]
 shell = ".raven/raven builds run -- sh -e -c"
 run = [
   "odin test . -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-debug",

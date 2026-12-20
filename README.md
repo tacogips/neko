@@ -44,4 +44,6 @@ iterator and can differ across terminals. Maximum 4096 per dimension and
 
 On macOS run `git submodule update --init --recursive`, then `mise run test`.
 The suite checks debug and optimized builds, Lean properties for grid and
-patch operations, and Quint traces replayed against the Odin renderer.
+patch operations, and Quint traces replayed against the Odin renderer. It also
+checks production package boundaries; run `mise run verify:packages` to check
+them independently.
