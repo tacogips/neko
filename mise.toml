@@ -37,6 +37,7 @@ odin build vendor/raven/cli -out:.raven/raven
 
 [tasks.test]
 depends = ["build:raven"]
+shell = ".raven/raven builds run -- sh -e -c"
 run = [
   "odin test . -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-debug",
   "odin test . -vet -o:speed -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-speed",
@@ -46,7 +47,7 @@ run = [
   """
 set -eu
 home=$(.raven/raven home)
-d=$(mktemp -d "${home:?}/frame.XXXXXXXX")
+d="$RAVEN_RUN_DIR"
 quint test proofs/frame.qnt --backend rust --seed=12345 --out-itf "$d/{test}.itf.json"
 odin build tests/replay -vet -out:"$d/replay"
 "$d/replay" "$d/retryTest.itf.json"
