@@ -52,11 +52,11 @@ depends = ["verify:packages"]
 shell = ".raven/raven builds run -- sh -e -c"
 run = [
   "odin test . -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-debug",
-  "odin test . -vet -o:speed -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-speed",
+  'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test . -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-$mode || exit 1; done',
   ".raven/raven lean prove proofs/Grid.lean",
   ".raven/raven quint check proofs/frame.qnt",
   "odin test tty -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-debug",
-  "odin test tty -vet -o:speed -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-speed",
+  'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test tty -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-$mode || exit 1; done',
   """
 set -eu
 home=$(.raven/raven home)
@@ -67,3 +67,8 @@ odin build tests/replay -vet -out:"$d/replay"
 """,
   "RAVEN_RUNNER=tests/replay .raven/raven quint test proofs/frame.qnt safe 100 60 12345",
 ]
+
+[tasks."test:release"]
+description = "Run the whole suite as the release check: unoptimized and -o:speed builds"
+env = { ODIN_CHECK_RELEASE = "1" }
+run = "mise run test"
