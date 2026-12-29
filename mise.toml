@@ -1,7 +1,6 @@
 [tools]
 python = "3.13.18"
 odin = "dev-2026-12"
-java = "temurin-21.0.13.1+2.0.LTS"
 
 [tools."github:quint-co/quint"]
 version = "0.35.0"
@@ -30,9 +29,13 @@ windows-x64 = { asset_pattern = "lean-*-windows.tar.zst" }
 [tasks."build:raven"]
 run = """
 set -eu
-python -B vendor/raven/cli/build_paths.py --project .
-odin build vendor/raven/cli -out:.raven/raven
-.raven/raven self-link .raven
+root=$(python -B scripts/odin_paths.py)
+run=$(mktemp -d "$root/run.XXXXXXXX")
+trap 'rm -rf -- "$run"' EXIT
+export TMPDIR="$run" TMP="$run" TEMP="$run"
+odin build vendor/raven/cli -out:"$run/raven"
+"$run/raven" builds prepare --project .
+"$run/raven" install .raven
 """
 
 [tasks."verify:packages"]
@@ -55,11 +58,11 @@ run = [
   'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test . -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-$mode || exit 1; done',
   ".raven/raven lean prove proofs/Grid.lean",
   ".raven/raven quint check proofs/frame.qnt",
+  ".raven/raven quint verify proofs/frame.qnt --invariant safe",
   "odin test tty -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-debug",
   'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test tty -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-$mode || exit 1; done',
   """
 set -eu
-home=$(.raven/raven home)
 d="$RAVEN_RUN_DIR"
 quint test proofs/frame.qnt --backend rust --seed=12345 --out-itf "$d/{test}.itf.json"
 odin build tests/replay -vet -out:"$d/replay"
