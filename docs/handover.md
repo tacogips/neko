@@ -39,8 +39,9 @@ mise install
 mise run --jobs 1 test
 ```
 
-Use `mise run verify:packages` for the dependency check alone. Let Raven
-resolve storage. Keep generated files outside Git. The [usage example](../README.md)
+Use `mise run verify:packages` for the dependency check alone and
+`mise run verify:formal` for the formal checks. Test output goes to a private
+directory that Raven creates and removes. Keep generated files outside Git. The [usage example](../README.md)
 shows screen ownership and the one-frame path.
 
 Resume against a specific consumer requirement. Check real terminals for

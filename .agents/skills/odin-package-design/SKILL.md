@@ -61,17 +61,14 @@ hidden directories. Use the compiler closure check below for indirect imports.
    mise exec -- python .agents/skills/odin-package-design/scripts/deps.py counter
    ```
 
-   Build the project CLI with `mise run build:raven` before invoking the helper
-   directly. The helper validates placement with `raven builds path`, prepares
-   both output links with `raven builds prepare`, and checks `raven home` before
-   compiling. If either link conflicts, inspect the conflicting entry before
-   retrying. Follow the pre-HOME preparation sequence in AGENTS.md for isolated
-   runs. Run `mise run verify:packages` to check the full package graph.
+   The helper creates or finds the output directory with `raven home --create`.
+   Inspect a conflict that Raven reports before retrying. Run
+   `mise run verify:packages` to check the full package graph.
 
    Replace `counter` with the actual entry directory. Reproduce local
    collection flags with `--collection name=path` for each collection.
    Pass each project-defined compiler attribute as `--attribute NAME`.
-   The helper builds an object under .raven and reports the repository
+   The helper builds an object in the output directory and reports the repository
    directories in the compiler's source list. For example, add
    `--forbid vendor/gui` to check a headless library or `--require counter`
    for its consumer. This is a transitive source list for one build.

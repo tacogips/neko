@@ -55,6 +55,8 @@ emit :: proc(s: ^Screen, sink: Sink, ansi: bool) -> bool {
 	return !ansi || !sent || send(sink,"\x1b[0m")
 }
 
+// proofs/frame.qnt states the retry rule for one cell. Raven checks every state of that
+// model, and tests/replay compares this procedure with its traces.
 // Each successful terminal frame swaps buffers. Use begin before redrawing.
 // Plain output is a complete snapshot and cannot acknowledge a terminal frame.
 present :: proc(s: ^Screen, sink: Sink, ansi := true) -> bool {

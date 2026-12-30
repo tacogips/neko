@@ -44,11 +44,17 @@ iterator and can differ across terminals. Maximum 4096 per dimension and
 
 [Implementation status and handover](docs/handover.md)
 
-On macOS run `git submodule update --init --recursive` and `mise run build:raven`.
-Confirm the shared Veil installation with
-`mise exec -- .raven/raven veil install --check`, then run `mise run test`.
-The suite checks Lean properties for grid and patch operations, verifies the
-Quint frame invariant exhaustively with Veil, and replays Rust simulator traces
-against the Odin renderer. Run `mise run verify:packages` to check production
-package boundaries independently. The release check, `mise run test:release`,
-also runs the Odin tests with `-o:speed`.
+On macOS run `git submodule update --init --recursive` and `mise install`.
+To set up Veil once per machine, run `mise run build:raven` followed by
+`mise exec -- bin/raven veil install`. Then run `mise run test`.
+
+The suite tests unoptimized builds with memory checks. `mise run test:release`
+adds optimized ones. `mise run verify:formal` runs `raven verify` for the Lean
+properties of grid and patch operations, all 45 states of the Quint frame model,
+and its traces replayed against the Odin renderer.
+
+The suite also checks production package boundaries; run `mise run verify:packages` to check
+them independently. In a checkout with old `.raven` links run
+`mise exec -- bin/raven builds unlink` once.
+
+[Raven migration and verification](docs/migration/ravendone-neko.md)
