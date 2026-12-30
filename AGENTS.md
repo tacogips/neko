@@ -3,8 +3,36 @@ as git submodules. Specify bounds and transitions before implementation,
 verify with Lean and Quint through Raven, then run mise run test on macOS.
 Use scripts/odin_paths.py to resolve a checkout-specific root before changing
 HOME. Use mktemp -d "$root/run.XXXXXXXX" there for TMPDIR, TMP and TEMP.
-Remove only your own private run on exit. Use raven home for build outputs.
+Remove only your own private run on exit.
 Use the odin-package-design skill for package boundary work.
 
 Checks compile without `-o:speed`. Only the release check, `mise run test:release` (`ODIN_CHECK_RELEASE=1`), adds it.
 Take modes from scripts/check_modes.py, never from a private list.
+
+## Models
+
+- `mise run verify:formal` runs every proof, model and replay. `mise exec -- bin/raven verify --list`
+  shows the plan. Use `bin/raven`: a `raven` on the PATH can belong to another project.
+- What must hold: `mise exec -- bin/raven quint verify MODEL --invariant NAME`. What must be
+  violated, a witness or a mutant: `mise exec -- bin/raven quint refute MODEL NAME`.
+- Exit 0 is the expected verdict, 1 the opposite, 2 usage, 3 no verdict. Exit 3 is never
+  a pass. A changed verdict is a finding: report it, do not adjust the model.
+- At most two heavy searches at once, three minutes each.
+- `bin/raven veil install --check` must say `ready`. Installing Veil is a step of the machine,
+  not of this project. Do not set RAVEN_VEIL_HOME here.
+
+## Fewer runs
+
+- While coding: `odin check` and the tests of the changed package.
+- Part finished: only its models and proofs, with `mise exec -- bin/raven verify PATH`.
+- Review: read the logs. Repeat only what is missing, failed or outdated.
+- Same inputs, options and Raven commit already passed: reuse the result.
+- Complete test suite: once, before the merge.
+
+## Output
+
+`mise run build:raven` builds the pinned Raven to the ignored `bin/raven`.
+Write disposable files to `$RAVEN_RUN_DIR` below `bin/raven builds run -- PROGRAM`.
+Write lasting output to the directory that `bin/raven home --create` prints. Quote both paths.
+Capture that directory before changing HOME, or set RAVEN_BUILD_ROOT to an absolute parent.
+In a checkout with old `.raven` links run `mise exec -- bin/raven builds unlink` once.

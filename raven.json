@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "models": {
+    "proofs/frame.qnt": {"samples": 100, "traces": 100, "steps": 60, "seed": 12345, "verify": ["safe"]}
+  },
+  "replays": {
+    "tests/replay": {"models": ["proofs/frame.qnt"], "flags": ["-vet"]}
+  }
+}

@@ -1,7 +1,6 @@
 [tools]
 python = "3.13.18"
 odin = "dev-2026-12"
-java = "temurin-21.0.13.1+2.0.LTS"
 
 [tools."github:quint-co/quint"]
 version = "0.35.0"
@@ -28,12 +27,11 @@ linux-arm64 = { asset_pattern = "lean-*-linux_aarch64.tar.zst" }
 windows-x64 = { asset_pattern = "lean-*-windows.tar.zst" }
 
 [tasks."build:raven"]
-run = """
-set -eu
-python -B vendor/raven/cli/build_paths.py --project .
-odin build vendor/raven/cli -out:.raven/raven
-.raven/raven self-link .raven
-"""
+description = "Build the pinned Raven to the ignored bin/raven"
+run = [
+  "mkdir -p bin",
+  "odin build vendor/raven/cli -o:none -out:bin/raven",
+]
 
 [tasks."verify:packages"]
 depends = ["build:raven"]
@@ -47,25 +45,19 @@ printf '%s\n' "$report"
 printf '%s\n' "$report" | grep -Fx . >/dev/null
 """
 
+[tasks."verify:formal"]
+description = "Lean proofs, Quint model and replay against the Odin renderer"
+depends = ["build:raven"]
+run = "bin/raven verify --jobs 2"
+
 [tasks.test]
-depends = ["verify:packages"]
-shell = ".raven/raven builds run -- sh -e -c"
+depends = ["verify:packages", "verify:formal"]
+shell = "bin/raven builds run -- sh -e -c"
 run = [
-  "odin test . -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-debug",
-  'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test . -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/grid-$mode || exit 1; done',
-  ".raven/raven lean prove proofs/Grid.lean",
-  ".raven/raven quint check proofs/frame.qnt",
-  "odin test tty -vet -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-debug",
-  'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test tty -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:.raven/tty-$mode || exit 1; done',
-  """
-set -eu
-home=$(.raven/raven home)
-d="$RAVEN_RUN_DIR"
-quint test proofs/frame.qnt --backend rust --seed=12345 --out-itf "$d/{test}.itf.json"
-odin build tests/replay -vet -out:"$d/replay"
-"$d/replay" "$d/retryTest.itf.json"
-""",
-  "RAVEN_RUNNER=tests/replay .raven/raven quint test proofs/frame.qnt safe 100 60 12345",
+  'odin test . -vet -o:none -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:"$RAVEN_RUN_DIR/grid-debug"',
+  'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test . -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:"$RAVEN_RUN_DIR/grid-$mode" || exit 1; done',
+  'odin test tty -vet -o:none -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:"$RAVEN_RUN_DIR/tty-debug"',
+  'extra=$(python3 -B scripts/check_modes.py extra) || exit 2; for mode in $extra; do odin test tty -vet -o:$mode -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -out:"$RAVEN_RUN_DIR/tty-$mode" || exit 1; done',
 ]
 
 [tasks."test:release"]
